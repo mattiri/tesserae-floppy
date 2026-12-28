@@ -1,0 +1,284 @@
+"""The catalog's check for this widget's entry, run on a local copy.
+
+The Python block of ``validate.yml`` of the community catalog
+(dmellok/tesserae-widgets), reduced to one widget. Run it from the root of
+a checkout of that catalog, after adding the entry of ``docs/catalog-entry.json``
+to ``widgets.json`` and the pictures of ``docs/screenshots/`` to
+``screenshots/floppy_media/``. It checks the schema, the screenshots, the
+checksum of the release archive and the archive's layout.
+
+    <python with jsonschema and requests> /path/to/tools/validate_catalog_entry.py
+"""
+
+import hashlib, io, json, re, sys, tarfile, tempfile
+from pathlib import Path
+import jsonschema, requests
+
+root = Path(".")
+raw_index = (root / "widgets.json").read_text(encoding="utf-8")
+index = json.loads(raw_index)
+schema = json.loads((root / "schema" / "marketplace.schema.json").read_text())
+jsonschema.validate(index, schema)
+index['widgets'] = [w for w in index['widgets'] if w['id'] == 'floppy_media']
+
+# Non-ASCII characters stay literal in this file. A contributor whose
+# tooling re-serialises the catalog with ensure_ascii=True rewrites
+# em-dashes, ellipses and accented names across entries their PR never
+# touched. The parsed values are identical either way, so nothing
+# breaks and review can miss it, but it churns the diff and flips back
+# on the next normal edit.
+escaped = re.findall(r"\\u[0-9a-fA-F]{4}", raw_index)
+if escaped:
+    print(
+        f"widgets.json contains {len(escaped)} ASCII-escaped character(s), "
+        f"first {escaped[0]}. Add your entry to the file rather than "
+        "re-serialising it, or pass ensure_ascii=False if you script the edit."
+    )
+    sys.exit(1)
+
+class LayoutRefused(Exception):
+    """The host would refuse to install this archive."""
+
+
+def detect_layout(extract_dir: Path, primary_id: str) -> dict[str, Path]:
+    """Port of _detect_layout in the host's app/marketplace.py, kept
+    line-for-line so the two agree on every archive. It works on the
+    extracted tree, as the host does, and returns {folder_id: path}:
+
+      * single plugin: plugin.json at the root, or inside the one
+        folder that is the only thing at the root (the GitHub
+        <repo>-<tag>/ envelope). Installed under the catalog id.
+      * bundle: no plugin.json there, so EVERY folder at that level
+        must be a plugin folder with its own plugin.json. Dot-folders
+        count (a .github/ beside the plugins is refused); loose files
+        such as README.md are ignored.
+
+    Anything else raises LayoutRefused with the host's message."""
+    root = extract_dir
+    if not (root / "plugin.json").exists():
+        top_entries = list(root.iterdir())
+        top_dirs = [p for p in top_entries if p.is_dir()]
+        if len(top_entries) == 1 and len(top_dirs) == 1:
+            root = top_dirs[0]
+
+    if (root / "plugin.json").exists():
+        return {primary_id: root}
+
+    subfolders = sorted(p for p in root.iterdir() if p.is_dir())
+    if not subfolders:
+        raise LayoutRefused(
+            "could not find plugin.json in the tarball (looked at the extract "
+            "root, a single wrapping folder, and any subfolders)"
+        )
+    layout: dict[str, Path] = {}
+    for sub in subfolders:
+        if not (sub / "plugin.json").exists():
+            raise LayoutRefused(
+                f"bundle subfolder {sub.name!r} is missing plugin.json. With no "
+                "plugin.json at the archive root the host installs the archive as "
+                "a bundle, and every folder at the root must then be a plugin "
+                "folder. Move plugin.json and the plugin's files to the repo "
+                f"root, or keep {sub.name!r} out of the release archive "
+                "(export-ignore in .gitattributes)"
+            )
+        layout[sub.name] = sub
+    return layout
+
+
+def check_plugin_archive(body: bytes, w: dict) -> list[str]:
+    """Run the host's install-time checks on a widget/plugin archive
+    (not themes) and return what it would refuse, as messages.
+
+    Mirrors Marketplace.install in app/marketplace.py from extraction
+    onwards: extract with tarfile's "data" filter into a fresh empty
+    directory, detect the layout, compare it with the declared
+    folders, then read every plugin folder's plugin.json. Nothing from
+    the archive is imported or run. Not mirrored: validating each
+    plugin.json against the host's plugin.schema.json, which this repo
+    does not carry."""
+    wid = w["id"]
+    rel = w["release"]
+    with tempfile.TemporaryDirectory() as tmp:
+        extract_dir = Path(tmp) / "unpacked"
+        extract_dir.mkdir()
+        try:
+            with tarfile.open(fileobj=io.BytesIO(body), mode="r:*") as tar:
+                tar.extractall(extract_dir, filter="data")
+        except (tarfile.TarError, OSError) as err:
+            return [f"{wid}: could not extract release tarball: {err}"]
+        try:
+            layout = detect_layout(extract_dir, wid)
+        except LayoutRefused as err:
+            return [f"{wid}: the host refuses this archive: {err}"]
+
+        # Catalog-declared folders must match the tarball exactly.
+        # When folders is omitted the host trusts the detected set.
+        if w.get("folders") is not None:
+            declared = sorted(set(w["folders"]))
+            actual = sorted(layout)
+            if declared != actual:
+                return [f"{wid}: declared folders {declared} but tarball contains {actual}"]
+
+        problems = []
+        is_bundle = len(layout) > 1 or wid not in layout
+        for folder_id, folder_path in layout.items():
+            try:
+                manifest = json.loads((folder_path / "plugin.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError) as err:
+                problems.append(f"{wid}: embedded plugin.json in {folder_id!r} is invalid: {err}")
+                continue
+            if not isinstance(manifest, dict):
+                problems.append(f"{wid}: embedded plugin.json in {folder_id!r} must be a JSON object")
+                continue
+            # Single plugin: the embedded manifest must agree with the
+            # catalog on kind and version. Bundles are exempt, as on
+            # the host (each folder carries its own kind and version).
+            if is_bundle:
+                continue
+            embedded_version = str(manifest.get("version", ""))
+            if embedded_version != rel["version"]:
+                problems.append(
+                    f"{wid}: catalog says version={rel['version']!r} but the tarball's "
+                    f"plugin.json declares {embedded_version!r}. The host refuses this "
+                    f"install; tag the release after bumping plugin.json."
+                )
+            embedded_kind = str(manifest.get("kind", ""))
+            if embedded_kind != w["kind"]:
+                problems.append(
+                    f"{wid}: catalog says kind={w['kind']!r} but the tarball's "
+                    f"plugin.json declares {embedded_kind!r}."
+                )
+        return problems
+
+failures = []
+for w in index.get("widgets", []):
+    wid = w["id"]
+    # screenshots
+    for size in w.get("screenshot_sizes", []):
+        p = root / "screenshots" / wid / f"{size}.png"
+        if not p.exists():
+            failures.append(f"{wid}: missing screenshot {p}")
+            continue
+        if p.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+            failures.append(f"{wid}: {p} is not a PNG (bad magic)")
+    # carousel extras: when extra_screenshot_count > 0, the
+    # contributor must ship screenshots/<id>/extra-<n>.png
+    # for n = 1..count (same 3:2 lg-size shape as the primary
+    # screenshot). Missing or non-PNG files fail CI so the
+    # Browse carousel never 404s.
+    extra_count = int(w.get("extra_screenshot_count", 0) or 0)
+    for n in range(1, extra_count + 1):
+        p = root / "screenshots" / wid / f"extra-{n}.png"
+        if not p.exists():
+            failures.append(f"{wid}: missing carousel extra {p}")
+            continue
+        if p.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+            failures.append(f"{wid}: {p} is not a PNG (bad magic)")
+    # tarball: fetch + sha256 + layout vs declared folders
+    rel = w["release"]
+    try:
+        resp = requests.get(rel["tarball_url"], timeout=20)
+        resp.raise_for_status()
+        body = resp.content
+    except Exception as err:
+        failures.append(f"{wid}: tarball fetch failed: {err}")
+        continue
+    # The host refuses any download over 4 MiB (app/marketplace.py,
+    # _MAX_TARBALL_BYTES), so the user sees "Install failed" instead
+    # of a widget. Tagging after a screenshot set lands is the usual
+    # way to trip it; export-ignore keeps screenshots out of the archive.
+    if len(body) > 4 * 1024 * 1024:
+        failures.append(
+            f"{wid}: tarball is {len(body) / (1024 * 1024):.1f} MiB, over the "
+            "host's 4 MiB cap (mark screenshots/ export-ignore in the widget repo)"
+        )
+    actual_sha = hashlib.sha256(body).hexdigest()
+    if actual_sha != rel["sha256"]:
+        failures.append(
+            f"{wid}: sha256 mismatch (declared {rel['sha256'][:12]}..., "
+            f"got {actual_sha[:12]}...)"
+        )
+        continue
+    # Widget or plugin archive: run the host's install-time checks,
+    # with or without a declared folders list. An archive the host
+    # refuses (a stray folder beside the plugin, a manifest that
+    # disagrees with the catalog) merges green without this and
+    # then fails on every user's machine. Themes are flat
+    # <id>.json + <id>.css pairs, not plugin folders, and get their
+    # own pair-based check in the kind=theme block below.
+    if w.get("kind") != "theme":
+        failures.extend(check_plugin_archive(body, w))
+    # Theme: every <id>.json at the envelope root has a
+    # matching <id>.css, each manifest id matches its file
+    # stem, and each CSS targets [data-theme="<id>"]. Packs
+    # ship N pairs; single themes ship exactly one. Mirrors
+    # the host install path's validation.
+    if w.get("kind") == "theme":
+        import io as _io
+        import tarfile as _tar
+        try:
+            with _tar.open(fileobj=_io.BytesIO(body), mode="r:*") as tf:
+                # Unwrap the envelope folder (GitHub archive style).
+                names = tf.getnames()
+                root_dirs = {n.split("/", 1)[0] for n in names if "/" in n}
+                envelope = root_dirs.pop() + "/" if len(root_dirs) == 1 else ""
+                # Flat file pairs at the envelope root.
+                stems_json: dict[str, str] = {}
+                stems_css: dict[str, str] = {}
+                for member in tf.getmembers():
+                    if not member.isfile():
+                        continue
+                    rel = member.name[len(envelope):] if envelope and member.name.startswith(envelope) else member.name
+                    if "/" in rel:
+                        continue  # only root-level files matter
+                    if rel.endswith(".json"):
+                        f = tf.extractfile(member)
+                        if f is not None:
+                            stems_json[rel[:-5]] = f.read().decode("utf-8", "replace")
+                    elif rel.endswith(".css"):
+                        f = tf.extractfile(member)
+                        if f is not None:
+                            stems_css[rel[:-4]] = f.read().decode("utf-8", "replace")
+                unpaired = sorted(set(stems_json) ^ set(stems_css))
+                if unpaired:
+                    failures.append(
+                        f"{wid}: theme tarball has unpaired files (missing: {unpaired!r})"
+                    )
+                    continue
+                if not stems_json:
+                    failures.append(f"{wid}: theme tarball has no <id>.json + <id>.css pairs at root")
+                    continue
+                discovered = sorted(stems_json)
+                if "folders" in w:
+                    declared = sorted(w["folders"])
+                    if declared != discovered:
+                        failures.append(
+                            f"{wid}: theme pack declares folders {declared!r} "
+                            f"but tarball contains {discovered!r}"
+                        )
+                elif discovered != [wid]:
+                    failures.append(
+                        f"{wid}: single-theme tarball declares id {discovered[0]!r}, "
+                        f"but catalog entry id is {wid!r}"
+                    )
+                for tid in discovered:
+                    try:
+                        manifest = json.loads(stems_json[tid])
+                    except Exception as err:
+                        failures.append(f"{wid}/{tid}: theme.json is not valid JSON: {err}")
+                        continue
+                    if manifest.get("id") != tid:
+                        failures.append(
+                            f"{wid}/{tid}: manifest id={manifest.get('id')!r} doesn't match file stem"
+                        )
+                    if f'[data-theme="{tid}"]' not in stems_css[tid]:
+                        failures.append(
+                            f"{wid}/{tid}: css missing [data-theme={tid!r}] selector"
+                        )
+        except Exception as err:
+            failures.append(f"{wid}: could not read theme tarball: {err}")
+
+if failures:
+    print("\n".join(failures))
+    sys.exit(1)
+print(f"OK: {len(index.get('widgets', []))} widget(s) validated")

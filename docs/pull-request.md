@@ -37,7 +37,10 @@ The pull request is **not open yet**; this page holds everything it needs.
   - `screenshots/floppy_media/lg.png` and `extra-1.png` to `extra-4.png` from
     `docs/screenshots/`,
   - the text below,
-  - and the catalog's check (`validate.yml`) run on the entry.
+  - and the catalog's check (`validate.yml`) run on the entry:
+    `tools/validate_catalog_entry.py` is that check reduced to this widget;
+    it is run from the root of a catalog checkout (see its first lines). It
+    passed for 0.1.0 on 28 December 2026.
 - The widget needs `network:*`, because the Floppy address is the user's own
   and covers come from whatever host Floppy names. The catalog's check flags
   that; the section *Networking + settings* below says why.
