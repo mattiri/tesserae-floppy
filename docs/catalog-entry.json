@@ -1,0 +1,29 @@
+{
+  "id": "floppy_media",
+  "name": "Floppy, Media",
+  "description": "What you last played in your own Floppy (music, films, series, podcasts, books and more), a random pick or a pick of the day from the titles you track there, or your most played artists and albums. Covers are loaded on the server; the token stays there.",
+  "icon": "ph-music-notes",
+  "author": {
+    "name": "Matti Riemer",
+    "github": "mattiri"
+  },
+  "tags": [
+    "media"
+  ],
+  "kind": "widget",
+  "tesserae_compat": "1.x",
+  "official": false,
+  "screenshot_sizes": [
+    "lg"
+  ],
+  "extra_screenshot_count": 4,
+  "folders": [
+    "floppy_media"
+  ],
+  "release": {
+    "version": "0.1.0",
+    "tarball_url": "https://github.com/mattiri/tesserae-floppy/archive/refs/tags/v0.1.0.tar.gz",
+    "sha256": "a907586fd7e179095b414db88f9c89f9ac383a61e75ea2f447ffd6efabbed636"
+  },
+  "source": "https://github.com/mattiri/tesserae-floppy"
+}
