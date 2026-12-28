@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# built by tools/build_zip.py for the upload into Tesserae
+floppy_media.zip
+
+# what tools/preview.py caches from a Tesserae server and what it renders
+preview/

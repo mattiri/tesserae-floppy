@@ -1,0 +1,556 @@
+{
+  "tesserae_compat": "1.x",
+  "name": "Floppy, Media",
+  "version": "0.1.0",
+  "kind": "widget",
+  "description": "What you last played in Floppy (music, films, series, podcasts, books and more), a random pick or a pick of the day from the titles you track there, or your most played artists and albums. Covers are loaded on the server and shown in grey; the token stays there.",
+  "icon": "ph-music-notes",
+  "category": "media",
+  "locales": [
+    "en",
+    "de"
+  ],
+  "settings": [
+    {
+      "name": "base_url",
+      "type": "string",
+      "label": "Floppy address",
+      "placeholder": "http://floppy.local:8001"
+    },
+    {
+      "name": "api_token",
+      "type": "string",
+      "label": "API token",
+      "secret": true,
+      "placeholder": "Settings → Access & Tokens → API Token in Floppy"
+    }
+  ],
+  "supports": {
+    "sizes": [
+      "xs",
+      "sm",
+      "md",
+      "lg"
+    ]
+  },
+  "cell_options": [
+    {
+      "name": "mode",
+      "type": "select",
+      "label": "Show",
+      "default": "recent",
+      "choices": [
+        {
+          "value": "recent",
+          "label": "Recently played"
+        },
+        {
+          "value": "shuffle",
+          "label": "Random picks from the library"
+        },
+        {
+          "value": "pick",
+          "label": "Pick of the day"
+        },
+        {
+          "value": "top",
+          "label": "Most played"
+        }
+      ],
+      "help": "Recently played lists the newest plays of the media chosen below. The library modes draw from the titles you track in Floppy, for the media chosen there. Most played reads Floppy's statistics."
+    },
+    {
+      "name": "media",
+      "type": "multiselect",
+      "label": "Media",
+      "default": [
+        "music",
+        "movie",
+        "tv",
+        "podcast"
+      ],
+      "choices": [
+        {
+          "value": "music",
+          "label": "Music"
+        },
+        {
+          "value": "movie",
+          "label": "Films"
+        },
+        {
+          "value": "tv",
+          "label": "Series episodes"
+        },
+        {
+          "value": "podcast",
+          "label": "Podcasts"
+        },
+        {
+          "value": "book",
+          "label": "Books"
+        },
+        {
+          "value": "comic",
+          "label": "Comics"
+        },
+        {
+          "value": "game",
+          "label": "Video games"
+        },
+        {
+          "value": "boardgame",
+          "label": "Board games"
+        },
+        {
+          "value": "anime",
+          "label": "Anime"
+        }
+      ],
+      "show_if": {
+        "mode": "recent"
+      },
+      "help": "Which kinds of media the list shows. Several episodes of one series in a row become one entry that says how many."
+    },
+    {
+      "name": "layout",
+      "type": "select",
+      "label": "Layout",
+      "default": "auto",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "list",
+          "label": "List"
+        },
+        {
+          "value": "grid",
+          "label": "Covers"
+        },
+        {
+          "value": "feature",
+          "label": "One large, the rest as a list"
+        }
+      ],
+      "help": "Automatic chooses by cell size: a list for tracks and statistics, one large cover with a list beside it for albums."
+    },
+    {
+      "name": "count",
+      "type": "number",
+      "label": "How many",
+      "default": 5,
+      "help": "How many tracks, albums or artists to show. Album of the day always shows one."
+    },
+    {
+      "name": "rotate",
+      "type": "select",
+      "label": "New choice",
+      "default": "day",
+      "choices": [
+        {
+          "value": "day",
+          "label": "Every day"
+        },
+        {
+          "value": "hour",
+          "label": "Every hour"
+        },
+        {
+          "value": "render",
+          "label": "On every refresh"
+        }
+      ],
+      "show_if": {
+        "mode": [
+          "shuffle",
+          "pick"
+        ]
+      },
+      "help": "How long the same albums stay. An e-ink panel refreshes often; a choice that holds is calmer to read."
+    },
+    {
+      "name": "library_media",
+      "type": "multiselect",
+      "label": "Media",
+      "default": [
+        "music",
+        "movie",
+        "tv",
+        "book",
+        "podcast"
+      ],
+      "choices": [
+        {
+          "value": "music",
+          "label": "Music albums"
+        },
+        {
+          "value": "movie",
+          "label": "Films"
+        },
+        {
+          "value": "tv",
+          "label": "Series"
+        },
+        {
+          "value": "podcast",
+          "label": "Podcasts"
+        },
+        {
+          "value": "book",
+          "label": "Books"
+        },
+        {
+          "value": "comic",
+          "label": "Comics"
+        },
+        {
+          "value": "game",
+          "label": "Video games"
+        },
+        {
+          "value": "boardgame",
+          "label": "Board games"
+        },
+        {
+          "value": "anime",
+          "label": "Anime"
+        }
+      ],
+      "show_if": {
+        "mode": [
+          "shuffle",
+          "pick"
+        ]
+      },
+      "help": "Which media the picks come from. With several, each place is drawn from one of them in turn."
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "Status",
+      "default": "",
+      "choices": [
+        {
+          "value": "",
+          "label": "Any"
+        },
+        {
+          "value": "Planning",
+          "label": "Planning"
+        },
+        {
+          "value": "In progress",
+          "label": "In progress"
+        },
+        {
+          "value": "Completed",
+          "label": "Completed"
+        },
+        {
+          "value": "Paused",
+          "label": "Paused"
+        },
+        {
+          "value": "Dropped",
+          "label": "Dropped"
+        }
+      ],
+      "show_if": {
+        "mode": [
+          "shuffle",
+          "pick"
+        ]
+      },
+      "help": "Only albums with this status in Floppy. “Planning” makes the widget a to-listen list."
+    },
+    {
+      "name": "kinds",
+      "type": "select",
+      "label": "Release type",
+      "default": "any",
+      "choices": [
+        {
+          "value": "any",
+          "label": "Any"
+        },
+        {
+          "value": "album",
+          "label": "Albums"
+        },
+        {
+          "value": "single",
+          "label": "Singles"
+        },
+        {
+          "value": "ep",
+          "label": "EPs"
+        }
+      ],
+      "show_if": {
+        "mode": [
+          "shuffle",
+          "pick"
+        ]
+      },
+      "help": "Albums keeps every release that Floppy lists as an album, including compilations and live albums."
+    },
+    {
+      "name": "covers_only",
+      "type": "boolean",
+      "label": "Only albums with a cover",
+      "default": false,
+      "show_if": {
+        "mode": [
+          "shuffle",
+          "pick"
+        ]
+      },
+      "help": "Leaves out albums Floppy has no cover for. Without it they can still appear, but among the albums read, those with a cover are preferred."
+    },
+    {
+      "name": "min_rating",
+      "type": "select",
+      "label": "Rated at least",
+      "default": 0,
+      "choices": [
+        {
+          "value": 0,
+          "label": "Any rating"
+        },
+        {
+          "value": 6,
+          "label": "6"
+        },
+        {
+          "value": 7,
+          "label": "7"
+        },
+        {
+          "value": 8,
+          "label": "8"
+        },
+        {
+          "value": 9,
+          "label": "9"
+        }
+      ],
+      "show_if": {
+        "mode": [
+          "shuffle",
+          "pick"
+        ]
+      },
+      "advanced": true,
+      "help": "Only albums you scored this high or higher in Floppy. Unrated albums are left out."
+    },
+    {
+      "name": "top_what",
+      "type": "select",
+      "label": "Ranking",
+      "default": "artists",
+      "choices": [
+        {
+          "value": "artists",
+          "label": "Artists"
+        },
+        {
+          "value": "albums",
+          "label": "Albums"
+        }
+      ],
+      "show_if": {
+        "mode": "top"
+      },
+      "help": "Artists or albums, by the plays Floppy has recorded."
+    },
+    {
+      "name": "range",
+      "type": "select",
+      "label": "Period",
+      "default": "all",
+      "choices": [
+        {
+          "value": "week",
+          "label": "This week"
+        },
+        {
+          "value": "month",
+          "label": "This month"
+        },
+        {
+          "value": "year",
+          "label": "This year"
+        },
+        {
+          "value": "all",
+          "label": "All time"
+        }
+      ],
+      "show_if": {
+        "mode": "top"
+      },
+      "help": "Which period the ranking covers. “All time” takes Floppy a while with a long history; the result is kept for an hour."
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "label": "Title",
+      "placeholder": "Recently played",
+      "default": "",
+      "advanced": true,
+      "help": "Replaces the title at the top of the widget."
+    }
+  ],
+  "render": {
+    "needs_network": true
+  },
+  "requires": [
+    "network:*",
+    "settings:plugin"
+  ],
+  "fragments": [
+    {
+      "id": "full",
+      "label": "Whole widget",
+      "w": 320,
+      "h": 220,
+      "icon": "ph-music-notes"
+    },
+    {
+      "id": "now",
+      "label": "Latest played",
+      "w": 180,
+      "h": 130,
+      "icon": "ph-headphones"
+    },
+    {
+      "id": "covers",
+      "label": "Cover wall",
+      "w": 360,
+      "h": 240,
+      "icon": "ph-vinyl-record"
+    }
+  ],
+  "data_schema": {
+    "color": "#5B4A8A",
+    "fields": [
+      {
+        "name": "count",
+        "type": "num",
+        "label": "Items"
+      },
+      {
+        "name": "mode",
+        "type": "str",
+        "label": "Mode"
+      },
+      {
+        "name": "stale",
+        "type": "str",
+        "label": "Outdated"
+      },
+      {
+        "name": "items[].title",
+        "type": "arr",
+        "label": "Title"
+      },
+      {
+        "name": "items[].artist",
+        "type": "arr",
+        "label": "Artist"
+      },
+      {
+        "name": "items[].album",
+        "type": "arr",
+        "label": "Album"
+      },
+      {
+        "name": "items[].plays",
+        "type": "arr",
+        "label": "Plays"
+      }
+    ],
+    "sample": {
+      "mode": "recent",
+      "count": 5,
+      "demo": false,
+      "stale": false,
+      "items": [
+        {
+          "kind": "track",
+          "id": 56332,
+          "title": "Harbour",
+          "artist": "Northlight",
+          "album": "The Long Way Home",
+          "album_id": 28302,
+          "label": "",
+          "genres": [
+            "Indie"
+          ],
+          "status": "",
+          "ts": 1798475108,
+          "plays": 1,
+          "cover": null
+        },
+        {
+          "kind": "episode",
+          "id": 55131,
+          "title": "The Cap Table",
+          "artist": "Example Valley",
+          "album": "",
+          "label": "S01E02",
+          "genres": [],
+          "status": "Completed",
+          "ts": 1798470308,
+          "plays": 2,
+          "cover": null
+        },
+        {
+          "kind": "movie",
+          "id": 55132,
+          "title": "The Long Way Home",
+          "artist": "",
+          "album": "",
+          "label": "",
+          "genres": [
+            "Drama"
+          ],
+          "status": "Completed",
+          "ts": 1798466708,
+          "plays": 1,
+          "cover": null
+        },
+        {
+          "kind": "podcast",
+          "id": 55133,
+          "title": "Paper Boats, episode 12",
+          "artist": "Slow Radio",
+          "album": "",
+          "label": "",
+          "genres": [],
+          "status": "",
+          "ts": 1798445708,
+          "plays": 1,
+          "cover": null
+        },
+        {
+          "kind": "book",
+          "id": 55134,
+          "title": "Field Notes",
+          "artist": "",
+          "album": "",
+          "label": "",
+          "genres": [],
+          "status": "In progress",
+          "ts": 1798385708,
+          "plays": 1,
+          "cover": null
+        }
+      ]
+    }
+  }
+}
