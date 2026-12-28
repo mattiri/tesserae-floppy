@@ -17,7 +17,7 @@ import random
 import re
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -31,6 +31,12 @@ ONE = timezone(timedelta(hours=1))
 ARTISTS = ["Aurora Lane", "Bruno Mole", "Cassis", "Dorian Fell", "Ella Nocturne",
            "Fjord", "Greta Kessel", "Harbour Lights", "Ivy Milton", "Jonas Reed"]
 STATUS = {"Planning": "Planning", "In progress": "In progress", "Completed": "Completed"}
+ALBUM_TITLES = [
+    "The Long Way Home", "Paper Boats", "Undertow", "Field Notes", "Late Set", "Parallel",
+    "Northlight", "Slow Radio", "Tidal", "Winter Songs", "Arcade", "Half Past",
+    "Small Hours", "Glasshouse", "Ferry Crossing", "Night Bus", "Salt Marsh", "Turnstile",
+    "Lanterns", " Harbour Lights", "Off Season", "Blue Hour", "Copper", "Still Water", "Homebound",
+]
 ALBUMS: list[dict[str, Any]] = []
 for _artist_index, _artist in enumerate(ARTISTS):
     for _n in range(25):
@@ -38,7 +44,7 @@ for _artist_index, _artist in enumerate(ARTISTS):
         _status = ("In progress", "Planning", "Completed")[_n % 3]
         ALBUMS.append({
             "id": _id,
-            "title": f"{_artist} Album {_n}",
+            "title": ALBUM_TITLES[_n].strip(),
             "artist_id": _artist_index + 1,
             "artist_name": _artist,
             "release_date": f"{2000 + _n % 20}-03-0{1 + _n % 9}",
@@ -50,11 +56,21 @@ for _artist_index, _artist in enumerate(ARTISTS):
 
 
 # Tracked titles of the other media, in the shape of /api/v1/media/<type>/.
+TITLE_NAMES = [
+    "The Long Way Home", "A River in Winter", "Night Bus to Somewhere", "The Cartographer's Daughter",
+    "Field Notes", "Half Past Never", "The Glasshouse", "Letters from the Coast", "Small Hours",
+    "The Lighthouse Keeper", "Turnstile", "Salt Marsh", "Off Season", "Blue Hour", "Copper",
+    "Still Water", "Paper Boats", "Harbour", "Winter Songs", "The Quiet Year", "Undertow",
+    "Lanterns", "Ferry Crossing", "Northlight", "Homebound", "Arcade", "Slow Radio", "Tidal",
+    "Late Set", "Parallel",
+]
+
+
 def _row(kind: str, n: int) -> dict[str, Any]:
     status = ("Planning", "In progress", "Completed")[n % 3]
     return {
         "id": 1000 + n, "status": n % 3, "score": 9.0 if n == 4 else None,
-        "item": {"title": f"{kind.title()} {n}", "release_datetime": f"20{10 + n % 20}-05-01T00:00:00Z",
+        "item": {"title": TITLE_NAMES[n % len(TITLE_NAMES)], "release_datetime": f"20{10 + n % 20}-05-01T00:00:00Z",
                  "image": "" if n % 4 == 0 else f"https://covers.example/{kind}-{n}.jpg",
                  "genres": ["Drama", "Comedy"], "authors": ["Some Author"] if kind == "book" else []},
         "next_episode": {"episode_code": f"S01E0{n}"} if kind == "tv" else None,
@@ -67,7 +83,9 @@ TITLES = {
     "book": [_row("book", n) for n in range(12)],
     "comic": [], "game": [], "boardgame": [], "anime": [],
 }
-PODCASTS = [{"id": 500 + n, "title": f"Show {n}", "author": "Someone", "image": ""} for n in range(8)]
+SHOW_NAMES = ["Slow Radio", "The Long Read", "Night Bus", "Field Notes", "Small Hours",
+             "The Quiet Year", "Harbour Lights", "Paper Boats"]
+PODCASTS = [{"id": 500 + n, "title": SHOW_NAMES[n], "author": "Someone", "image": ""} for n in range(8)]
 
 
 def load() -> Any:
@@ -81,12 +99,17 @@ def load() -> Any:
 def history() -> dict[str, Any]:
     """Two days: a track twice, three episodes of one show, a film, a podcast
     heard in two sittings, and a book."""
+    # The days are today and yesterday, so the widget's "yesterday" and
+    # weekday are the real ones wherever and whenever this runs.
+    today_iso = date.today().isoformat()
+    yesterday_iso = (date.today() - timedelta(days=1)).isoformat()
+
     def track(title: str, artist: str, album_id: int, hour: int, plays: int = 1) -> dict[str, Any]:
         album = ALBUMS[album_id - 1]
         return {"media_type": "music", "title": title, "display_title": title,
                 "artist_name": artist, "album": {"id": album_id, "title": album["title"],
                                                  "image": album["image"], "artist_name": artist},
-                "poster": album["image"], "played_at_local": f"2026-12-27T{hour:02d}:10:00+01:00",
+                "poster": album["image"], "played_at_local": f"{today_iso}T{hour:02d}:10:00+01:00",
                 "play_count": plays, "status": None, "genres": None, "episode_label": None,
                 "show": None, "item": {"id": 1}}
 
@@ -95,12 +118,12 @@ def history() -> dict[str, Any]:
                 "episode_label": f"S01E0{n}", "show": {"id": 50, "title": "Example Valley",
                                                         "image": "https://covers.example/show.jpg"},
                 "poster": "https://covers.example/show.jpg",
-                "played_at_local": f"2026-12-26T{hour:02d}:00:00+01:00", "play_count": 1,
+                "played_at_local": f"{yesterday_iso}T{hour:02d}:00:00+01:00", "play_count": 1,
                 "status": "Completed", "genres": ["Comedy"], "artist_name": None, "album": None}
 
     def other(kind: str, title: str, hour: int) -> dict[str, Any]:
         return {"media_type": kind, "title": title, "display_title": title, "poster": "",
-                "played_at_local": f"2026-12-26T{hour:02d}:30:00+01:00", "play_count": 1,
+                "played_at_local": f"{yesterday_iso}T{hour:02d}:30:00+01:00", "play_count": 1,
                 "status": "In progress" if kind == "book" else "Completed",
                 "genres": ["Drama"] if kind == "movie" else None, "episode_label": None,
                 "artist_name": None, "album": None,
@@ -121,7 +144,7 @@ def history() -> dict[str, Any]:
     ]
     empty: list[dict[str, Any]] = []
     return {"pagination": {"total": 60}, "results":
-            [{"date": "2026-12-27", "entries": today}, {"date": "2026-12-26", "entries": yesterday}]
+            [{"date": today_iso, "entries": today}, {"date": yesterday_iso, "entries": yesterday}]
             + [{"date": f"2026-12-{25 - n:02d}", "entries": empty} for n in range(58)]}
 
 
@@ -163,8 +186,8 @@ def answer(path: str) -> Any:
                            "total_artist_count": 2}}
     if parts.path == "/apis/listenbrainz/1/stats/user/someone/release-groups/":
         return {"payload": {"release_groups": [
-            {"artist_name": "Aurora Lane", "release_group_name": "Album 1", "listen_count": 9},
-            {"artist_name": "Fjord", "release_group_name": "Album 2", "listen_count": 3}]}}
+            {"artist_name": "Aurora Lane", "release_group_name": "The Long Way Home", "listen_count": 9},
+            {"artist_name": "Fjord", "release_group_name": "Paper Boats", "listen_count": 3}]}}
     return None
 
 
@@ -239,7 +262,7 @@ def run() -> None:
     check(data["items"][3]["label"] == "S01E03" and data["items"][3]["plays"] == 3, "episodes of a show fold")
     check(data["items"][3]["title"] == "Episode 3", "the newest episode is the one named")
     check(data["items"][4]["cover"] is None, "a film without a picture has no cover")
-    check(data["items"][0]["ts"] == int(datetime(2026, 12, 27, 9, 10, tzinfo=ONE).timestamp()),
+    check(data["items"][0]["ts"] == int(datetime.combine(date.today(), dtime(9, 10), tzinfo=ONE).timestamp()),
           "time in the entry's own offset")
 
     # Only music was asked for: films and the rest stay out.
@@ -324,7 +347,7 @@ def run() -> None:
     check(data["items"][0]["plays"] == 40 and data["items"][0]["rank"] == 1, "plays and rank")
     check("/stats/user/someone/artists/?count=5&range=this_year" in floppy.requests[-1], "statistics route")
     data = fetch({"mode": "top", "top_what": "albums", "range": "all", "count": 5})
-    check([i["title"] for i in data["items"]] == ["Album 1", "Album 2"], "top albums")
+    check([i["title"] for i in data["items"]] == ["The Long Way Home", "Paper Boats"], "top albums")
     check(data["items"][0]["artist"] == "Aurora Lane", "an album's artist")
 
     # --- demo, failure, stale ----------------------------------------------

@@ -1,0 +1,11 @@
+# A release archive holds the widget and nothing else. The tests, tools,
+# notes for the catalog and screenshots are for this repository, not for the
+# installation.
+/.github        export-ignore
+/tests          export-ignore
+/tools          export-ignore
+/docs           export-ignore
+/screenshots    export-ignore
+/preview        export-ignore
+/CHANGELOG.md   export-ignore
+/README.de.md   export-ignore

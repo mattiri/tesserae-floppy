@@ -12,19 +12,25 @@ Usage:
     python3 tools/preview.py --out preview/sheet.png [--cells 1200x800,640x400]
                             [--options '{"mode": "shuffle"}'] [--locale de]
                             [--settings '{"base_url": ..., "api_token": ...}']
-                            [--sample] [--server http://127.0.0.1:8765]
-                            [--tesserae-src PATH] [--solo]
+                            [--sample | --demo | --standin]
+                            [--server http://127.0.0.1:8765] [--tesserae-src PATH]
+                            [--solo]
 
 The data comes from the widget's own ``fetch()`` with ``--options``: the
-sample of ``plugin.json`` (``--sample``, the default), the demo payload
-of an unconfigured widget, or a Floppy named in ``--settings``. Covers
-need Pillow, which Tesserae brings along: run it with the interpreter of
-a Tesserae checkout when pictures are wanted.
+sample of ``plugin.json`` (``--sample``, the default), the demo payload of
+an unconfigured widget (``--demo``), a Floppy named in ``--settings``, or
+the invented Floppy of ``tests/test_server.py`` (``--standin``), whose
+covers are drawn here. That last one is what the screenshots for the
+catalog are made of, so no real library is in them.
+Covers need Pillow, which Tesserae brings along: run it with the
+interpreter of a Tesserae checkout when pictures are wanted.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import json
 import os
 import subprocess
@@ -32,6 +38,7 @@ import sys
 import tempfile
 import threading
 import urllib.request
+from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -170,6 +177,48 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+def standin_image(url: str) -> bytes:
+    """A cover for the stand-in Floppy: a flat design in two shades, chosen
+    by the address, so every title keeps its own."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return b""
+    digest = hashlib.sha1(url.encode("utf-8")).digest()
+    paper, ink = 60 + digest[0] % 3 * 60, 20 + digest[1] % 3 * 40
+    picture = Image.new("RGB", (480, 480), (paper, paper - 10, paper - 20))
+    draw = ImageDraw.Draw(picture)
+    shape = digest[2] % 3
+    colour = (ink, ink, ink + 20)
+    if shape == 0:  # a disc
+        draw.ellipse((90, 90, 390, 390), fill=colour)
+        draw.ellipse((200, 200, 280, 280), fill=(paper, paper - 10, paper - 20))
+    elif shape == 1:  # a band
+        draw.rectangle((0, 170, 480, 310), fill=colour)
+        draw.rectangle((60, 0, 200, 480), fill=(paper + 30, paper + 20, paper))
+    else:  # diagonals
+        for n in range(-6, 7):
+            draw.line((n * 90, 0, n * 90 + 240, 480), fill=colour, width=26)
+    out = io.BytesIO()
+    picture.save(out, format="JPEG", quality=90)
+    return out.getvalue()
+
+
+def use_standin() -> None:
+    """Answer the widget from the stand-in Floppy of the tests."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_server
+
+    def answer(base: str, path: str, token: str, auth: str, timeout: float = 0) -> Any:
+        payload = test_server.answer(path)
+        if payload is None:
+            raise widget_server.UpstreamError("NOT_FOUND")
+        return payload
+
+    widget_server._get = answer
+    widget_server._fetch_image = standin_image
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="preview/sheet.png")
@@ -182,6 +231,7 @@ def main() -> None:
     ap.add_argument("--options", default="{}", help="the cell options, as JSON")
     ap.add_argument("--settings", default="", help="plugin settings as JSON (base_url, api_token); empty for the sample")
     ap.add_argument("--demo", action="store_true", help="the demo payload of an unconfigured widget")
+    ap.add_argument("--standin", action="store_true", help="the invented Floppy of the tests, with drawn covers")
     ap.add_argument("--solo", action="store_true", help="only the cell: no label, no margin")
     ap.add_argument("--theme", default="light")
     ap.add_argument("--style", default="standard")
@@ -195,7 +245,12 @@ def main() -> None:
     # What the editor would have filled in: every option's default.
     for option in manifest["cell_options"]:
         options.setdefault(option["name"], option.get("default"))
-    if args.demo:
+    if args.standin:
+        use_standin()
+        settings = {"base_url": "http://floppy.example:8001", "api_token": "stand-in"}
+        cache = tempfile.mkdtemp(prefix="floppy-media-standin-")
+        data_fn = lambda: widget_server.fetch(options, settings, ctx={"data_dir": cache, "placement_id": "shot"})
+    elif args.demo:
         settings, data_fn = {}, lambda: widget_server.fetch(options, {}, ctx={})
     elif args.settings or os.environ.get("FLOPPY_SETTINGS"):
         # The token can come from the environment, so it never shows in a
