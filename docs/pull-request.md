@@ -1,8 +1,10 @@
 # Submission to the community catalog
 
-The widget is prepared for the Tesserae community catalog
-([dmellok/tesserae-widgets](https://github.com/dmellok/tesserae-widgets)).
-The pull request is **not open yet**; this page holds everything it needs.
+The widget is submitted to the Tesserae community catalog
+([dmellok/tesserae-widgets](https://github.com/dmellok/tesserae-widgets)):
+[pull request #275](https://github.com/dmellok/tesserae-widgets/pull/275),
+opened on 2 January 2027 for 0.1.1. Whether it is accepted is open.
+This page holds what the pull request needs.
 
 ## What is ready
 
