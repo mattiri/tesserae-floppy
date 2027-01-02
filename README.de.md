@@ -13,9 +13,21 @@ Vier Ansichten, in jeder Zelle einzeln einstellbar:
 
 Dazu kommen Layout (Liste, Cover-Wand, ein großes Cover mit Liste daneben) und weitere Optionen; die Liste steht unten.
 
+## Bilder
+
+Von Tesserae gezeichnet, mit den erfundenen Titeln aus den Prüfungen des Widgets.
+
+| Zuletzt gespielt | Aus deiner Bibliothek, ein großes mit Liste |
+|---|---|
+| ![Zuletzt gespielt: eine Liste von fünf Einträgen mit Cover, Interpret und Uhrzeit](docs/screenshots/lg.png) | ![Aus deiner Bibliothek: ein großes Cover mit einem Buch, darunter eine Liste](docs/screenshots/extra-1.png) |
+
+| Aus deiner Bibliothek, Cover | Tipp des Tages | Meistgespielt |
+|---|---|---|
+| ![Aus deiner Bibliothek: sechs Cover in zwei Reihen, jeweils mit Titel und Interpret](docs/screenshots/extra-2.png) | ![Tipp des Tages: ein Film mit Cover, Genres und Jahr](docs/screenshots/extra-3.png) | ![Top-Künstler: zwei Künstler mit Balken für die Zahl ihrer Wiedergaben](docs/screenshots/extra-4.png) |
+
 ## Einrichten
 
-1. Widget installieren: in Tesserae unter **Widgets → Upload widget** die Datei `floppy_media.zip` hochladen (sie baut `python3 tools/build_zip.py`) oder den Ordner `floppy_media/` nach `plugins/` legen und Tesserae neu starten.
+1. Widget installieren: in Tesserae unter **Widgets → Browse catalog** nach „Floppy, Media“ suchen und **Install** wählen. Solange es dort nicht gelistet ist, die Datei `floppy_media.zip` unter **Widgets → Upload widget** hochladen (sie baut `python3 tools/build_zip.py`).
 2. In Tesserae unter **Einstellungen → Plugins → Floppy, Media** die Floppy-Adresse (zum Beispiel `http://floppy.local:8001`) und den API-Token eintragen. Den Token gibt es in Floppy unter **Settings → Access & Tokens → API Token**.
 3. Das Widget in ein Dashboard legen und die Zelle einstellen.
 
@@ -46,7 +58,7 @@ Das Widget liest nur. Es ändert nichts in Floppy und braucht dafür denselben T
 - **Bibliothek heißt: verfolgte Einträge.** Bei Musik legt Floppy für jedes Album eines Interpreten einen Eintrag an, sobald die Diskografie geladen ist. Deshalb stehen dort oft weit mehr Alben, als man selbst gepflegt hat; der Status und die Bewertung grenzen das ein. Ein Medium mit einer kleinen Bibliothek (z. B. zwölf Büchern) gibt übrig bleibende Plätze an die anderen ab.
 - **Podcasts** werden als Sendungen gezogen, nicht als einzelne Folgen.
 - **Cover** lädt der Tesserae-Server, wandelt sie in kleine graue Bilder um und behält sie im Datenordner des Widgets. Das Panel fragt dafür weder Floppy noch eine Cover-Seite ab.
-- **Insgesamt** in „Meistgespielt“ dauert bei langer Hörhistorik das erste Mal länger (auf einem Server mit 31.000 Wiedergaben etwa 20 Sekunden). Das Widget behält das Ergebnis eine Stunde; die Zeiträume „Jahr“ und „Monat“ antworten in unter einer Sekunde. Bis die Auswertung da ist, zeigt die Zelle beim ersten Aufbau eventuell eine Zeitüberschreitung, beim nächsten Aufbau das Ergebnis.
+- **Insgesamt** in „Meistgespielt“ dauert bei langer Hörhistorik das erste Mal länger bei einer Hörhistorik mit zigtausend Wiedergaben etwa 20 Sekunden). Das Widget behält das Ergebnis eine Stunde; die Zeiträume „Jahr“ und „Monat“ antworten in unter einer Sekunde. Bis die Auswertung da ist, zeigt die Zelle beim ersten Aufbau eventuell eine Zeitüberschreitung, beim nächsten Aufbau das Ergebnis.
 - **Tipp des Tages** ändert sich um Mitternacht Ortszeit des Tesserae-Servers.
 - Ist Floppy nicht erreichbar, zeigt das Widget den letzten geladenen Stand und kennzeichnet ihn als veraltet.
 - Geprüft wurde gegen Floppy v26.12 (Dezember 2026) mit den Schnittstellen `/api/v1/history/`, `/api/v1/music/albums/`, `/api/v1/media/<typ>/`, `/api/v1/podcasts/shows/` und den Statistik-Routen unter `/apis/listenbrainz/1/stats/user/…`. Ändert Floppy seine Antworten, passt das Widget mit einer neuen Fassung.
