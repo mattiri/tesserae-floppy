@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (2. Januar 2027)
+
+- **Random picks from the library**: a cell could show fewer titles than
+  asked for on some days, when a later try landed on titles that were
+  already chosen (two films instead of three, for example). While places
+  are open, every medium now asks for more than is open and tries again,
+  until the places are filled or a try adds nothing.
+- Tests: the stand-in's status codes now follow Floppy's own (2 is
+  “Paused”, 3 is “Completed”), which puts right a check that failed on
+  some days. The library views are now checked on forty different days.
+
 ## 0.1.0 (28. Dezember 2026)
 
 First version.

@@ -137,12 +137,13 @@ are grey JPEGs that the host quantises with the rest of the cell.
 
 ### Testing
 
-- `tests/test_server.py`: 52 checks without internet, against a stand-in for
-  Floppy (53 with Pillow available, which adds the covers). They cover the
+- `tests/test_server.py`: 53 checks without internet, against a stand-in for
+  Floppy (54 with Pillow available, which adds the covers). They cover the
   history and its folding of repeats, the media filter, the library draw and
-  its filters, that the same day gives the same picks and another cell other
-  ones, the statistics, the demo payload, an unreachable Floppy (the last
-  answer, marked outdated) and a refused token.
+  its filters on forty different days (so a cell never shows fewer titles
+  than asked for), that the same day gives the same picks and another cell
+  other ones, the statistics, the demo payload, an unreachable Floppy (the
+  last answer, marked outdated) and a refused token.
 - `plugin.json` validates against the host's `plugin.schema.json`; the host's
   loader reads the widget without a complaint.
 - Read against a real Floppy (v26.12) with a long history, and drawn by the

@@ -13,9 +13,21 @@ Four views, chosen per cell:
 
 A layout (list, cover wall, one large cover with a list beside it) and further options go with them; the list is below.
 
+## Pictures
+
+Drawn by Tesserae with the invented titles of the widget's tests.
+
+| Recently played | From your library, one large with a list |
+|---|---|
+| ![Recently played: a list of five entries with their covers, artists and times](docs/screenshots/lg.png) | ![From your library: one large cover with a book, and a list beneath](docs/screenshots/extra-1.png) |
+
+| From your library, covers | Pick of the day | Most played |
+|---|---|---|
+| ![From your library: six covers in two rows, each with title and artist](docs/screenshots/extra-2.png) | ![Pick of the day: one film with its cover, genres and year](docs/screenshots/extra-3.png) | ![Top artists: two artists with bars for their number of plays](docs/screenshots/extra-4.png) |
+
 ## Setting up
 
-1. Install the widget: in Tesserae under **Widgets → Upload widget**, upload `floppy_media.zip` (built by `python3 tools/build_zip.py`), or put the folder `floppy_media/` under `plugins/` and restart Tesserae.
+1. Install the widget: in Tesserae under **Widgets → Browse catalog**, search for “Floppy, Media” and choose **Install**. Until it is listed there, upload `floppy_media.zip` under **Widgets → Upload widget** (built by `python3 tools/build_zip.py`).
 2. In Tesserae under **Settings → Plugins → Floppy, Media**, enter the Floppy address (for example `http://floppy.local:8001`) and the API token. The token is in Floppy under **Settings → Access & Tokens → API Token**.
 3. Place the widget on a dashboard and set up the cell.
 

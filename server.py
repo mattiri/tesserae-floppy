@@ -702,22 +702,33 @@ def _pick_library(
         return [it for it in found["items"] if (medium, it.get("id")) not in seen]
 
     items: list[dict[str, Any]] = []
-    # Two passes: the places dealt, then whatever is still open gets one
-    # more try from every medium.
-    for pass_number in range(2):
+    # The places dealt come first. While places stay open, every medium
+    # gets another try with a fresh stream and asks for more than is
+    # open, because a try that lands on titles already chosen must not
+    # leave the cell short. A pass that adds nothing ends the tries.
+    for attempt in range(5):
         open_places = want - len(items)
         if open_places <= 0:
             break
         requests = []
         for medium in dict.fromkeys([*dealt, *chosen]):
-            count = dealt.get(medium, 0) if pass_number == 0 else open_places
+            if attempt == 0:
+                count = dealt.get(medium, 0)
+            else:
+                chosen_already = sum(1 for m, _ in seen if m == medium)
+                count = min(open_places + chosen_already, want)
             if count > 0:
-                requests.append((medium, count, pass_number))
+                requests.append((medium, count, attempt))
+        if not requests:
+            break
         dealt = {}
+        before = len(items)
         for (medium, count, _attempt), got in zip(requests, _in_parallel(requests, draw), strict=True):
             for it in got[:count]:
                 seen.add((medium, it.get("id")))
                 items.append(it)
+        if len(items) == before:
+            break
     rng.shuffle(items)
     return {"items": items[:want], "stale": state["stale"]}
 

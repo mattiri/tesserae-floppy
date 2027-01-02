@@ -69,7 +69,9 @@ TITLE_NAMES = [
 def _row(kind: str, n: int) -> dict[str, Any]:
     status = ("Planning", "In progress", "Completed")[n % 3]
     return {
-        "id": 1000 + n, "status": n % 3, "score": 9.0 if n == 4 else None,
+        # Floppy's status codes: 0 Planning, 1 In progress, 3 Completed
+        # (2 is Paused, 4 Dropped).
+        "id": 1000 + n, "status": (0, 1, 3)[n % 3], "score": 9.0 if n == 4 else None,
         "item": {"title": TITLE_NAMES[n % len(TITLE_NAMES)], "release_datetime": f"20{10 + n % 20}-05-01T00:00:00Z",
                  "image": "" if n % 4 == 0 else f"https://covers.example/{kind}-{n}.jpg",
                  "genres": ["Drama", "Comedy"], "authors": ["Some Author"] if kind == "book" else []},
@@ -334,6 +336,23 @@ def run() -> None:
     check(len(books["items"]) == 12, f"twelve books at most: {len(books['items'])}")
     fallback = fetch({"mode": "shuffle", "count": 3, "library_media": ["game", "movie"]})
     check(len(fallback["items"]) == 3 and {i["kind"] for i in fallback["items"]} == {"movie"}, "an empty medium steps aside")
+    # The draw depends on the day, so the same cells are checked on other
+    # days too: a medium with enough titles fills the places every day,
+    # even when a later try lands on titles that were already chosen.
+    real_period = STANDIN._period
+    short: list[tuple[str, list[str], int]] = []
+    try:
+        for day in range(40):
+            that_day = (date.today() + timedelta(days=day)).isoformat()
+            STANDIN._period = lambda rotate, that_day=that_day: that_day if rotate == "day" else real_period(rotate)
+            for media, count in ((["game", "movie"], 3), (["game", "movie", "comic"], 6),
+                                 (["movie", "tv", "book", "music"], 6), (["book", "tv"], 5)):
+                drawn = fetch({"mode": "shuffle", "count": count, "library_media": media})
+                if len(drawn["items"]) != count:
+                    short.append((that_day, media, len(drawn["items"])))
+    finally:
+        STANDIN._period = real_period
+    check(not short, f"every day fills the places: {short[:3]}")
     nothing = fetch({"mode": "shuffle", "count": 3, "library_media": ["game"]})
     check(nothing.get("error") == STANDIN.MSG["NO_LIBRARY"], "nothing tracked of a medium: a message")
     planned = fetch({"mode": "pick", "library_media": ["movie"], "status": "Planning"})

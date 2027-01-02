@@ -1,7 +1,7 @@
 {
   "tesserae_compat": "1.x",
   "name": "Floppy, Media",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "widget",
   "description": "What you last played in Floppy (music, films, series, podcasts, books and more), a random pick or a pick of the day from the titles you track there, or your most played artists and albums. Covers are loaded on the server and shown in grey; the token stays there.",
   "icon": "ph-music-notes",
