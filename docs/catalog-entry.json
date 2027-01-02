@@ -21,9 +21,9 @@
     "floppy_media"
   ],
   "release": {
-    "version": "0.1.0",
-    "tarball_url": "https://github.com/mattiri/tesserae-floppy/archive/refs/tags/v0.1.0.tar.gz",
-    "sha256": "a907586fd7e179095b414db88f9c89f9ac383a61e75ea2f447ffd6efabbed636"
+    "version": "0.1.1",
+    "tarball_url": "https://github.com/mattiri/tesserae-floppy/archive/refs/tags/v0.1.1.tar.gz",
+    "sha256": "b60ff3f0416b3ac4a2f3c14f34c285ea19d9bb8e42c7b13f1acc9e4b99311cec"
   },
   "source": "https://github.com/mattiri/tesserae-floppy"
 }

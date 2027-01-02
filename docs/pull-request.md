@@ -8,12 +8,12 @@ The pull request is **not open yet**; this page holds everything it needs.
 
 1. The GitHub repository `mattiri/tesserae-floppy` is public. The catalog
    downloads the source archive of a release from there.
-2. Version 0.1.0 is tagged (`v0.1.0`) and has a GitHub release with notes.
+2. Version 0.1.1 is tagged (`v0.1.1`) and has a GitHub release with notes.
 3. The checksum of the archive of that tag is in
    [`catalog-entry.json`](catalog-entry.json), with the entry for `widgets.json`:
 
    ```sh
-   curl -sL https://github.com/mattiri/tesserae-floppy/archive/refs/tags/v0.1.0.tar.gz \
+   curl -sL https://github.com/mattiri/tesserae-floppy/archive/refs/tags/v0.1.1.tar.gz \
      | shasum -a 256
    ```
 
@@ -29,10 +29,10 @@ The pull request is **not open yet**; this page holds everything it needs.
 
 ## What is left to do
 
-- **A look on a real panel.** The widget was drawn by Tesserae itself and in a
-  headless browser with real data, but has not been seen on an e-ink panel.
-  Check it once, then send.
-- Open the pull request in `tesserae-widgets` with:
+Nothing for the first submission: the widget has been seen on a real e-ink
+panel (on 2 January 2027), and the pull request is open.
+
+To open or update the pull request in `tesserae-widgets`, take:
   - the entry from `catalog-entry.json` in `widgets.json`,
   - `screenshots/floppy_media/lg.png` and `extra-1.png` to `extra-4.png` from
     `docs/screenshots/`,
@@ -40,7 +40,7 @@ The pull request is **not open yet**; this page holds everything it needs.
   - and the catalog's check (`validate.yml`) run on the entry:
     `tools/validate_catalog_entry.py` is that check reduced to this widget;
     it is run from the root of a catalog checkout (see its first lines). It
-    passed for 0.1.0 on 28 December 2026.
+    passed for 0.1.1 on 2 January 2027.
 - The widget needs `network:*`, because the Floppy address is the user's own
   and covers come from whatever host Floppy names. The catalog's check flags
   that; the section *Networking + settings* below says why.
@@ -147,12 +147,12 @@ are grey JPEGs that the host quantises with the rest of the cell.
 - `plugin.json` validates against the host's `plugin.schema.json`; the host's
   loader reads the widget without a complaint.
 - Read against a real Floppy (v26.12) with a long history, and drawn by the
-  host in four cell sizes. Not yet seen on a real panel.
+  host in four cell sizes, and seen on a real e-ink panel.
 
 ### Checklist
 
-- [ ] `widgets.json` updated with the entry.
-- [ ] `screenshots/floppy_media/lg.png` and four carousel shots present.
+- [x] `widgets.json` updated with the entry.
+- [x] `screenshots/floppy_media/lg.png` and four carousel shots present.
 - [x] Tarball URL and sha256 in the `release` block verified locally.
 - [x] `plugin.json` validates against the host plugin schema.
 - [x] The networking section above says what the widget needs and why.
